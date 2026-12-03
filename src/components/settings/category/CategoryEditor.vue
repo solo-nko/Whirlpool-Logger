@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { DateTime } from "luxon";
 import type { UpdateSpec } from "dexie";
-import type { Category } from "@/utils/types/Category.ts";
+import type { ClientCategory } from "@/utils/types/Category.ts";
 import FieldEditor from "@/components/settings/category/FieldEditor.vue";
 import DefaultFieldEditor from "@/components/settings/category/DefaultFieldEditor.vue";
 import type { IEditingField, IField } from "@/utils/types/IField.ts";
 import LoggerDatabase from "@/utils/database/LoggerDatabase.ts";
-import { DatabaseStatus } from "@/utils/database/models/DatabaseStatus.ts";
 import StatusEditor from "@/components/settings/category/StatusEditor.vue";
 import TagEditor from "@/components/settings/category/TagEditor.vue";
 import { DeepToRaw, TransformWhirlpoolFieldName } from "@/utils/MiscUtils.ts";
@@ -15,17 +14,17 @@ import type { IEditingStatus, IStatus } from "@/utils/types/IStatus.ts";
 import { type DefaultField, DefaultFields } from "@/utils/DefaultFieldUtils.ts";
 import useSettingsStore from "@/stores/settings.ts";
 import useWhirlpoolStore from "@/stores/whirlpools.ts";
-import type { DatabaseWhirlpool } from "@/utils/database/models/DatabaseWhirlpool.ts";
 import useSyncStore from "@/stores/sync.ts";
+import type { DatabaseWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 
 type CategoryEditorProps = {
-	category: Category;
+	category: ClientCategory;
 };
 const settingsStore = useSettingsStore();
 const whirlpoolStore = useWhirlpoolStore();
 const syncStore = useSyncStore();
 
-interface EditingCategory extends Category {
+interface EditingCategory extends ClientCategory {
 	availableStatuses: IEditingStatus[];
 	tags: IEditingTag[];
 	extraFields: IEditingField[];
@@ -33,11 +32,11 @@ interface EditingCategory extends Category {
 
 interface BulkUpdateInterface {
 	key: string;
-	changes: UpdateSpec<DatabaseWhirlpool>;
+	changes: UpdateSpec<DatabaseWhirlpoolLog>;
 }
 
 /** Create a version of the category data just for editing within the component. */
-function ConvertToEditingCategory(input: Category) {
+function ConvertToEditingCategory(input: ClientCategory) {
 	return {
 		id: input.id,
 		name: input.name,
@@ -115,20 +114,19 @@ const updateEditingTags = (newTags: IEditingTag[]) => {
 
 /** Uses the `updated` and `deleted` flags to find existing Whirlpools in the database which have those tags attached. It then either removes the tags if they've been deleted, or modifies them if they've been updated. */
 async function UpdateWhirlpoolTags() {
-	const deletedTags = new Map(
-		editingModel.value.tags.filter((tag) => tag.deleted).map((t) => [t.id, t])
-	);
-	const updatedTags = new Map(
-		editingModel.value.tags.filter((tag) => tag.updated).map((t) => [t.id, t])
-	);
+	const rawModel = DeepToRaw(editingModel.value);
+	const deletedTags = new Map(rawModel.tags.filter((tag) => tag.deleted).map((t) => [t.id, t]));
+	const updatedTags = new Map(rawModel.tags.filter((tag) => tag.updated).map((t) => [t.id, t]));
 	if (deletedTags.size === 0 && updatedTags.size === 0) return;
 
 	// get whirlpools under this category
 	const getClientWhirlpools = whirlpoolStore.clientWhirlpools.filter(
-		(whirlpool) => whirlpool.categoryId === editingModel.value.id
+		(whirlpool) => whirlpool.categoryId === rawModel.id
 	);
+	const rawWhirlpools = DeepToRaw(getClientWhirlpools);
+
 	// find whirlpools with at least one tag that has either been deleted or modified
-	const whirlpoolsWithStaleTags = getClientWhirlpools.filter((whirlpool) =>
+	const whirlpoolsWithStaleTags = rawWhirlpools.filter((whirlpool) =>
 		whirlpool.tags.some((tag) => deletedTags.has(tag.id) || updatedTags.has(tag.id))
 	);
 
@@ -156,23 +154,25 @@ async function UpdateWhirlpoolTags() {
 
 /** Combs through whirlpools to remove statuses that have been deleted ('deleted' flag in IEditingStatus set to true) or updated ('updated' flag in IEditingStatus set to true). */
 async function UpdateWhirlpoolStatuses() {
+	const rawModel = DeepToRaw(editingModel.value);
 	const deletedStatuses = new Map<string, IEditingStatus>(
-		editingModel.value.availableStatuses
+		rawModel.availableStatuses
 			.filter((status) => status.deleted)
 			.map((status) => [status.id, status])
 	);
 
 	const updatedStatuses = new Map<string, IEditingStatus>(
-		editingModel.value.availableStatuses
+		rawModel.availableStatuses
 			.filter((status) => status.updated)
 			.map((status) => [status.id, status])
 	);
 
 	const getClientWhirlpools = whirlpoolStore.clientWhirlpools.filter(
-		(whirlpool) => whirlpool.categoryId === editingModel.value.id
+		(whirlpool) => whirlpool.categoryId === rawModel.id
 	);
+	const rawWhirlpools = DeepToRaw(getClientWhirlpools);
 
-	const whirlpoolsWithStaleStatuses = getClientWhirlpools.filter(
+	const whirlpoolsWithStaleStatuses = rawWhirlpools.filter(
 		(whirlpool) =>
 			whirlpool.status &&
 			(deletedStatuses.has(whirlpool.status.id) || updatedStatuses.has(whirlpool.status.id))
@@ -184,7 +184,7 @@ async function UpdateWhirlpoolStatuses() {
 	const getNewStatus = (existingStatus: IStatus | undefined) => {
 		if (existingStatus === undefined) return existingStatus;
 		const findDeleted = deletedStatuses.get(existingStatus.id);
-		if (findDeleted) return { ...existingStatus, deletedOn: DateTime.now() };
+		if (findDeleted) return { ...existingStatus, deletedOn: DateTime.now().toISO() };
 
 		const findUpdated = updatedStatuses.get(existingStatus.id);
 		if (findUpdated) return findUpdated;
@@ -198,7 +198,7 @@ async function UpdateWhirlpoolStatuses() {
 			return {
 				key: whirlpool.id,
 				changes: {
-					status: newStatus ? DatabaseStatus.ConvertStatusForDatabase(newStatus) : undefined
+					status: newStatus ?? undefined
 				}
 			};
 		}
@@ -208,23 +208,22 @@ async function UpdateWhirlpoolStatuses() {
 }
 
 async function UpdateWhirlpoolExtraFields() {
+	const rawModel = DeepToRaw(editingModel.value);
 	const deletedFields = new Map<string, IEditingField>(
-		editingModel.value.extraFields
-			.filter((field) => field.deleted)
-			.map((field) => [field.id, field])
+		rawModel.extraFields.filter((field) => field.deleted).map((field) => [field.id, field])
 	);
 
 	const updatedFields = new Map<string, IEditingField>(
-		editingModel.value.extraFields
-			.filter((field) => field.updated)
-			.map((field) => [field.id, field])
+		rawModel.extraFields.filter((field) => field.updated).map((field) => [field.id, field])
 	);
 
 	const getClientWhirlpools = whirlpoolStore.clientWhirlpools.filter(
-		(whirlpool) => whirlpool.categoryId === editingModel.value.id
+		(whirlpool) => whirlpool.categoryId === rawModel.id
 	);
 
-	const whirlpoolsWithStaleFields = getClientWhirlpools.filter((whirlpool) =>
+	const rawWhirlpools = DeepToRaw(getClientWhirlpools);
+
+	const whirlpoolsWithStaleFields = rawWhirlpools.filter((whirlpool) =>
 		whirlpool.extraFieldValues.some(
 			(field) => deletedFields.has(field.fieldId) || updatedFields.has(field.fieldId)
 		)
@@ -236,8 +235,8 @@ async function UpdateWhirlpoolExtraFields() {
 		(whirlpool): BulkUpdateInterface => ({
 			key: whirlpool.id,
 			changes: {
-				extraFieldValues: DeepToRaw(
-					whirlpool.extraFieldValues.filter((field) => !deletedFields.has(field.fieldId))
+				extraFieldValues: whirlpool.extraFieldValues.filter(
+					(field) => !deletedFields.has(field.fieldId)
 				)
 			}
 		})
@@ -256,36 +255,35 @@ const updateCategory = async () => {
 				await UpdateWhirlpoolTags();
 				await UpdateWhirlpoolStatuses();
 				await UpdateWhirlpoolExtraFields();
-				await LoggerDatabase.categories.update(editingModel.value.id, {
-					// Dexie internally uses structuredClone for its put and add operations. structuredClone can't be used on Proxies, and Vue creates Proxies of object refs to maintain reactivity. Thus, when using a ref (or reactive) that refers to an object, it is likely necessary to use DeepRaw, or Vue's provided toRaw function to pull the object out from the reactive Proxy. Otherwise, Dexie won't be able to operate on it. This should not be an issue for refs based on primitive values such as strings and numbers, which is why name and displayOrder do not need this treatment.
+				// Dexie internally uses structuredClone for its put and add operations. structuredClone can't be used on Proxies, and Vue creates Proxies of object refs to maintain reactivity. Thus, when using a ref (or reactive) that refers to an object, it is likely necessary to use DeepRaw, or Vue's provided toRaw function to pull the object out from the reactive Proxy. Otherwise, Dexie won't be able to operate on it.
+				const rawModel = DeepToRaw(editingModel.value);
+				await LoggerDatabase.categories.update(rawModel.id, {
 					// TODO: actual change detection
-					name: editingModel.value.name,
-					displayOrder: editingModel.value.displayOrder,
-					modifiedFields: DeepToRaw(editingModel.value.modifiedFields),
-					extraFields: editingModel.value.extraFields
+					...rawModel,
+					extraFields: rawModel.extraFields
 						.filter((extraField) => extraField.deleted === false)
 						.map((extraField): IField => {
 							// eslint-disable-next-line @typescript-eslint/no-unused-vars
 							const { deleted, updated, ...normalField } = extraField;
 							return normalField;
 						}),
-					availableStatuses: editingModel.value.availableStatuses
+					availableStatuses: rawModel.availableStatuses
 						.filter((status) => status.deleted === false)
-						.map((status): DatabaseStatus => {
+						.map((status): IStatus => {
 							// eslint-disable-next-line @typescript-eslint/no-unused-vars
 							const { deleted, updated, ...normalStatus } = status;
-							return DatabaseStatus.ConvertStatusForDatabase(normalStatus);
+							return normalStatus;
 						}),
-					tags: editingModel.value.tags
+					tags: rawModel.tags
 						.filter((tag) => tag.deleted === false)
 						.map((tag): ITag => {
 							// eslint-disable-next-line @typescript-eslint/no-unused-vars
 							const { deleted, updated, ...normalTag } = tag;
 							return normalTag;
 						}),
-					deletedOn: editingModel.value.deletedOn ? editingModel.value.deletedOn.toISO() : null,
+					deletedOn: rawModel.deletedOn ? rawModel.deletedOn.toISO() : null,
 					updatedOn: DateTime.now().toISO(),
-					createdOn: editingModel.value.createdOn.toISO() ?? "unknown",
+					createdOn: rawModel.createdOn.toISO() ?? "unknown",
 					unsyncedChanges: true
 				});
 			}

@@ -2,16 +2,16 @@
 import { useDisplay } from "vuetify";
 import useCategoriesStore from "@/stores/categories.ts";
 import useSettingsStore from "@/stores/settings.ts";
-import { type Category } from "@/utils/types/Category.ts";
 import type { IHeaderItem } from "@/utils/types/IHeaderItem.ts";
+import type { ClientCategory } from "@/utils/types/Category.ts";
 
 const settingsStore = useSettingsStore();
 const categoryStore = useCategoriesStore();
 const display = useDisplay();
 
 // Display settings
-const entryDefault = ref<Category[]>([]);
-const tableDefault = ref<Category[]>([]);
+const entryDefault = ref<ClientCategory[]>([]);
+const tableDefault = ref<ClientCategory[]>([]);
 
 // Dashboard settings
 const tableHeaders = ref<IHeaderItem[]>([

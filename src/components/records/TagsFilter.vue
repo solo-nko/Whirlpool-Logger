@@ -2,16 +2,16 @@
 import { computed, ref } from "vue";
 import type { FilterDisplayParams } from "ag-grid-community";
 import type { ITag } from "@/utils/types/ITag.ts";
-import type { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
-import type { Category } from "@/utils/types/Category.ts";
+import type { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import type { ClientCategory } from "@/utils/types/Category.ts";
 import type { TagFilterModel } from "@/components/records/GridUtils.ts";
 
 interface CustomTagsFilterParams extends FilterDisplayParams<
-	WhirlpoolLog,
+	ClientWhirlpoolLog,
 	unknown,
 	TagFilterModel
 > {
-	category: Category | undefined;
+	category: ClientCategory | undefined;
 }
 
 const props = defineProps<{

@@ -1,23 +1,11 @@
 import { Dexie, type EntityTable } from "dexie";
 import { DateTime } from "luxon";
 import { ulid } from "ulid";
-import {
-	DatabaseWhirlpool,
-	InternalDatabaseWhirlpool
-} from "@/utils/database/models/DatabaseWhirlpool";
-import {
-	DatabaseCategory,
-	InternalDatabaseCategory
-} from "@/utils/database/models/DatabaseCategory";
-import type { Category } from "@/utils/types/Category.ts";
-import {
-	UpgradeDefaultFieldFromV1,
-	UpgradeExtraFieldFromV1,
-	UpgradeNoteFromV1
-} from "@/utils/database/DatabaseUtils.ts";
+import { DatabaseCategory } from "@/utils/types/Category.ts";
+import { DatabaseWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 
-const now = DateTime.now();
-const defaultCategories: Category[] = [
+const now = DateTime.now().toISO();
+const defaultCategories: DatabaseCategory[] = [
 	{
 		id: ulid(),
 		name: "Games",
@@ -219,57 +207,25 @@ const defaultCategories: Category[] = [
 ];
 
 class DatabaseConfig extends Dexie {
-	whirlpools!: EntityTable<DatabaseWhirlpool, "id">;
+	whirlpools!: EntityTable<DatabaseWhirlpoolLog, "id">;
 	categories!: EntityTable<DatabaseCategory, "id">;
 
 	constructor() {
 		super("LoggerDB");
 		this.version(1).stores({
+			// TODO: generate this from the class member names
 			whirlpools:
 				"id, categoryId, title, status, chapter, volume, series, progress, rating, notes, syncCode, unsyncedChanges, extraFieldValues, tags, deletedOn, userUpdatedOn, updatedOn, createdOn",
 			categories:
 				"id, name, modifiedFields, extraFields, displayOrder, availableStatuses, tags, color, syncCode, unsyncedChanges, updatedOn, createdOn, deletedOn"
 		});
-		/**
-		 * Version 2 is a minor architectural update.
-		 * Categories:
-		 * 	- Field types now have a "hideFromTable" property. To align with this naming, the "hidden" property was renamed to "hideFromEntryForm"
-		 * 	Whirlpools:
-		 * 	- Note types now have a "plainContent" property.
-		 */
-		this.version(2)
-			.stores({
-				whirlpools:
-					"id, categoryId, title, status, chapter, volume, series, progress, rating, notes, syncCode, unsyncedChanges, extraFieldValues, tags, deletedOn, userUpdatedOn, updatedOn, createdOn",
-				categories:
-					"id, name, modifiedFields, extraFields, displayOrder, availableStatuses, tags, color, syncCode, unsyncedChanges, updatedOn, createdOn, deletedOn"
-			})
-			.upgrade(async (transaction) => {
-				await transaction
-					.table("categories")
-					.toCollection()
-					.modify((category) => {
-						category.modifiedFields = category.modifiedFields.map(UpgradeDefaultFieldFromV1);
 
-						category.extraFields = category.extraFields.map(UpgradeExtraFieldFromV1);
-					});
-				await transaction
-					.table("whirlpools")
-					.toCollection()
-					.modify((whirlpool) => {
-						whirlpool.notes = whirlpool.notes.map(UpgradeNoteFromV1);
-					});
-			});
-
-		this.on("populate", function (transaction) {
-			const convertedDefaults = defaultCategories.map((category) => {
-				return DatabaseCategory.ConvertCategoryForDatabase({ input: category, toRaw: true });
-			});
-			transaction.table("categories").bulkAdd(convertedDefaults);
+		this.on("populate", async function (transaction) {
+			await transaction.table("categories").bulkAdd(defaultCategories);
 		});
 
-		this.whirlpools.mapToClass(InternalDatabaseWhirlpool);
-		this.categories.mapToClass(InternalDatabaseCategory);
+		this.whirlpools.mapToClass(DatabaseWhirlpoolLog);
+		this.categories.mapToClass(DatabaseCategory);
 	}
 }
 

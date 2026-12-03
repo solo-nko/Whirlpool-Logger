@@ -4,25 +4,20 @@ import { defineStore } from "pinia";
 import { useObservable } from "@vueuse/rxjs";
 import { from } from "rxjs";
 import { computed } from "vue";
-import type { Category } from "@/utils/types/Category.ts";
-import type { DatabaseCategory } from "@/utils/database/models/DatabaseCategory";
 import LoggerDatabase from "@/utils/database/LoggerDatabase.ts";
-import { DatabaseStatus } from "@/utils/database/models/DatabaseStatus.ts";
+import { ClientCategory, type DatabaseCategory } from "@/utils/types/Category.ts";
 
 const useCategoriesStore = defineStore("category-store", () => {
 	const databaseCategories = useObservable<DatabaseCategory[]>(
 		from(liveQuery(async () => LoggerDatabase.categories.toArray()))
 	);
-	const clientCategories = computed<Category[]>(() => {
+	const clientCategories = computed<ClientCategory[]>(() => {
 		const stored = databaseCategories.value;
 		if (stored) {
 			return stored
-				.map((category): Category => {
+				.map((category): ClientCategory => {
 					return {
 						...category,
-						availableStatuses: category.availableStatuses.map((status) =>
-							DatabaseStatus.ConvertStatusesFromDatabase(status)
-						),
 						deletedOn:
 							category.deletedOn === null
 								? category.deletedOn

@@ -14,7 +14,7 @@ const settingsStore = useSettingsStore();
 const newStatus: IEditingStatus = {
 	id: "new",
 	name: "",
-	createdOn: DateTime.now(),
+	createdOn: DateTime.now().toISO(),
 	deletedOn: null,
 	deleted: false,
 	updated: false

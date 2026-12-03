@@ -5,10 +5,10 @@ import LocalStorageKeys from "@/utils/config/LocalStorageKeys.ts";
 import useWhirlpoolStore from "@/stores/whirlpools.ts";
 import useCategoriesStore from "@/stores/categories.ts";
 import LoggerDatabase from "@/utils/database/LoggerDatabase.ts";
-import type { DatabaseCategory } from "@/utils/database/models/DatabaseCategory.ts";
-import type { DatabaseWhirlpool } from "@/utils/database/models/DatabaseWhirlpool.ts";
 import type { IProcessResult } from "@/utils/types/IProcessResult.ts";
 import useSettingsStore from "@/stores/settings.ts";
+import type { DatabaseCategory } from "@/utils/types/Category.ts";
+import type { DatabaseWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 
 const useSyncStore = defineStore("sync-store", () => {
 	const getLocalStorageSyncCode = localStorage.getItem(LocalStorageKeys.SyncCode);
@@ -87,7 +87,7 @@ const useSyncStore = defineStore("sync-store", () => {
 		syncCode: string;
 		clientCategories: DatabaseCategory[];
 		serverCategories: ServerCategory[];
-		clientWhirlpools: DatabaseWhirlpool[];
+		clientWhirlpools: DatabaseWhirlpoolLog[];
 		serverWhirlpools: ServerWhirlpool[];
 	}) {
 		const { syncCode, clientCategories, serverCategories, clientWhirlpools, serverWhirlpools } =
@@ -145,7 +145,7 @@ const useSyncStore = defineStore("sync-store", () => {
 		async function OverwriteLocalWhirlpools() {
 			await LoggerDatabase.whirlpools.clear();
 			await LoggerDatabase.whirlpools.bulkAdd(
-				serverWhirlpools.map((serverWhirlpool): DatabaseWhirlpool => {
+				serverWhirlpools.map((serverWhirlpool): DatabaseWhirlpoolLog => {
 					// eslint-disable-next-line @typescript-eslint/no-unused-vars
 					const { id, ...everythingElse } = serverWhirlpool;
 					console.log(everythingElse);
@@ -282,7 +282,7 @@ const useSyncStore = defineStore("sync-store", () => {
 						DateTime.fromISO(serverWp.updatedOn) > DateTime.fromISO(getLocalWhirlpool.updatedOn);
 					return !unsyncedWhirlpools.has(serverWp.clientId) && serverIsNewer;
 				})
-				.map((finalWp): DatabaseWhirlpool => {
+				.map((finalWp): DatabaseWhirlpoolLog => {
 					// eslint-disable-next-line @typescript-eslint/no-unused-vars
 					const { id, ...everythingElse } = finalWp;
 					return {

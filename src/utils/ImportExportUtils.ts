@@ -6,13 +6,12 @@ import type { ImportProgress } from "dexie-export-import/dist/import";
 import LoggerDatabase from "@/utils/database/LoggerDatabase.ts";
 import type { IProcessResult } from "@/utils/types/IProcessResult.ts";
 import useSettingsStore from "@/stores/settings.ts";
-import type { DatabaseWhirlpool } from "@/utils/database/models/DatabaseWhirlpool.ts";
 import {
 	UpgradeDefaultFieldFromV1,
-	UpgradeExtraFieldFromV1,
-	UpgradeNoteFromV1
+	UpgradeExtraFieldFromV1
+	// UpgradeNoteFromV1
 } from "@/utils/database/DatabaseUtils.ts";
-import type { DatabaseCategory } from "@/utils/database/models/DatabaseCategory.ts";
+import type { DatabaseWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 
 /**
  * Logs database write progress
@@ -70,29 +69,29 @@ async function ImportDatabase(importFile: Blob, overwriteMode: boolean): Promise
 		clearTablesBeforeImport: overwriteMode,
 		acceptVersionDiff: true,
 		// the importer lacks built-in upgrade functionality, so migrations need to be handled manually, via the transform option
-		transform: (table, value, key) => {
-			if (importVersion === 1) {
-				if (table === "whirlpools") {
-					const oldValue = value as DatabaseWhirlpool;
-					const newValue: DatabaseWhirlpool = {
-						...oldValue,
-						notes: oldValue.notes.map(UpgradeNoteFromV1)
-					};
-
-					return { value: newValue, key };
-				} else if (table === "categories") {
-					const oldValue = value;
-					const newValue: DatabaseCategory = {
-						...oldValue,
-						modifiedFields: oldValue.modifiedFields.map(UpgradeDefaultFieldFromV1),
-						extraFields: oldValue.extraFields.map(UpgradeExtraFieldFromV1)
-					};
-
-					return { value: newValue, key };
-				}
-			}
-			return { value, key };
-		},
+		// transform: (table, value, key) => {
+		// 	if (importVersion === 1) {
+		// 		if (table === "whirlpools") {
+		// 			const oldValue = value as DatabaseWhirlpoolLog;
+		// 			const newValue: DatabaseWhirlpoolLog = {
+		// 				...oldValue,
+		// 				notes: oldValue.notes.map(UpgradeNoteFromV1)
+		// 			};
+		//
+		// 			return { value: newValue, key };
+		// 		} else if (table === "categories") {
+		// 			const oldValue = value;
+		// 			const newValue: DatabaseCategory = {
+		// 				...oldValue,
+		// 				modifiedFields: oldValue.modifiedFields.map(UpgradeDefaultFieldFromV1),
+		// 				extraFields: oldValue.extraFields.map(UpgradeExtraFieldFromV1)
+		// 			};
+		//
+		// 			return { value: newValue, key };
+		// 		}
+		// 	}
+		// 	return { value, key };
+		// },
 		progressCallback
 	})
 		.catch(async (error) => {

@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import useSettingsStore from "@/stores/settings.ts";
 import CategoryDashboard from "@/components/home/CategoryDashboard.vue";
-import { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
-import type { Category } from "@/utils/types/Category.ts";
+import type { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import type { ClientCategory } from "@/utils/types/Category.ts";
 import EntryForm from "@/components/EntryForm.vue";
 import SpiralGraphic from "@/components/home/SpiralGraphic.vue";
 const settingsStore = useSettingsStore();
 
 const isEditModalOpen = ref(false);
-const modalEntry = ref<WhirlpoolLog>();
-const modalCategory = ref<Category>();
+const modalEntry = ref<ClientWhirlpoolLog>();
+const modalCategory = ref<ClientCategory>();
 
-const openEditModal = (params: { whirlpool: WhirlpoolLog; category: Category }) => {
+const openEditModal = (params: { whirlpool: ClientWhirlpoolLog; category: ClientCategory }) => {
 	modalEntry.value = params.whirlpool;
 	modalCategory.value = params.category;
 	isEditModalOpen.value = true;

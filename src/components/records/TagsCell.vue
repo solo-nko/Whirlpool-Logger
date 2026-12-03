@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ICellRendererParams } from "ag-grid-community";
-import type { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import type { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 
-const { params } = defineProps<{ params: ICellRendererParams<WhirlpoolLog> }>();
+const { params } = defineProps<{ params: ICellRendererParams<ClientWhirlpoolLog> }>();
 </script>
 
 <template>

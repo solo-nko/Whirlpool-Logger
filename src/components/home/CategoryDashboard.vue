@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { IDashboard } from "@/utils/types/IDashboard.ts";
 import useWhirlpoolStore from "@/stores/whirlpools.ts";
-import type { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import type { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import type { ClientCategory } from "@/utils/types/Category.ts";
 import useCategoriesStore from "@/stores/categories.ts";
 import useSettingsStore from "@/stores/settings.ts";
-import type { Category } from "@/utils/types/Category.ts";
 
 type CategoryDashboardProps = {
 	dashboard: IDashboard;
@@ -15,7 +15,7 @@ const categoriesStore = useCategoriesStore();
 const settingsStore = useSettingsStore();
 const { dashboard } = defineProps<CategoryDashboardProps>();
 const emits = defineEmits<{
-	editWhirlpool: [{ whirlpool: WhirlpoolLog; category: Category }];
+	editWhirlpool: [{ whirlpool: ClientWhirlpoolLog; category: ClientCategory }];
 }>();
 
 const statusOneWhirlpools = computed(() =>
@@ -36,7 +36,7 @@ const statusTwoWhirlpools = computed(() =>
 	)
 );
 
-const onEditClick = (editingWhirlpool: WhirlpoolLog) => {
+const onEditClick = (editingWhirlpool: ClientWhirlpoolLog) => {
 	const getCategory = categoriesStore.clientCategories.find(
 		(category) => category.id === dashboard.categoryId
 	);

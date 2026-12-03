@@ -1,8 +1,8 @@
 import { useDisplay } from "vuetify";
-import type { Category } from "@/utils/types/Category.ts";
 import useCategoriesStore from "@/stores/categories.ts";
 import type { IDashboard } from "@/utils/types/IDashboard.ts";
 import LocalStorageKeys from "@/utils/config/LocalStorageKeys.ts";
+import type { ClientCategory } from "@/utils/types/Category.ts";
 
 const useSettingsStore = defineStore("settings-store", () => {
 	const categoryStore = useCategoriesStore();
@@ -47,7 +47,7 @@ const useSettingsStore = defineStore("settings-store", () => {
 	const dashboards = ref<IDashboard[]>([]);
 	const displayedDashboards = computed(() =>
 		dashboards.value
-			.filter((dash) => dash.displayed === true)
+			.filter((dash) => dash.displayed)
 			.sort((dashOne, dashTwo) => {
 				const displayOrderOne = dashOne.displayOrder ?? 0;
 				const displayOrderTwo = dashTwo.displayOrder ?? 0;
@@ -84,7 +84,7 @@ const useSettingsStore = defineStore("settings-store", () => {
 		}
 	}
 	/** Update dashboards to reflect changes made in Category Editor. */
-	function UpdateDashboardsTable(category: Category) {
+	function UpdateDashboardsTable(category: ClientCategory) {
 		const findDashboardIndex = dashboards.value.findIndex(
 			(dash) => dash.categoryId === category.id
 		);

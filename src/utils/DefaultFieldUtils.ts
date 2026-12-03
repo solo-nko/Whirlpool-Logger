@@ -1,8 +1,8 @@
-import { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 import { IsDefaultFieldHiddenInTable } from "@/utils/database/DatabaseUtils.ts";
 
 export type WhirlpoolFields = keyof Omit<
-	WhirlpoolLog,
+	ClientWhirlpoolLog,
 	| "id"
 	| "categoryId"
 	| "title"
@@ -14,7 +14,9 @@ export type WhirlpoolFields = keyof Omit<
 	| "createdOn"
 >;
 
-export const DefaultFields: DefaultField[] = Object.keys(new WhirlpoolLog("placeholder", "unknown"))
+export const DefaultFields: DefaultField[] = Object.keys(
+	new ClientWhirlpoolLog("placeholder", "unknown")
+)
 	.filter((key) => {
 		return (
 			key !== "id" &&

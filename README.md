@@ -95,6 +95,17 @@ These are ideas I had previously that are now implemented in the app.
 - I use Webstorm, but VS Code with the Vue Extension should work perfectly fine.
 - It doesn't hurt to have Vue Devtools installed in your browser.
 
+### Style Guide
+
+#### Functions vs Arrow Functions
+
+- Use arrow functions (`const templateFunc = () => {}`) for any functions that will be referenced directly in the template. Arrow functions should use camelCase naming.
+- Use functions (`function UtilFunc() {}`) for any functions that are only used in the script (i.e. utility and helper functions). Functions should use PascalCase naming.
+
+#### Interfaces vs Types
+
+- In general, prefer types where possible.
+
 ### Major Tech Stack
 
 #### Front

@@ -1,7 +1,6 @@
 // import { deepToRaw } from "vuetify/lib/util/helpers.mjs";
-
 import { DateTime } from "luxon";
-import type { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import type { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 import { FieldType, type IField } from "@/utils/types/IField.ts";
 
 /**
@@ -56,11 +55,11 @@ function DeepToRaw<T extends Record<string, any>>(sourceObj: T): T {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-function SortWhirlpoolByUpdated(a: WhirlpoolLog, b: WhirlpoolLog) {
+function SortWhirlpoolByUpdated(a: ClientWhirlpoolLog, b: ClientWhirlpoolLog) {
 	return a.updatedOn.toMillis() - b.updatedOn.toMillis();
 }
 
-function SortWhirlpoolByUserUpdated(a: WhirlpoolLog, b: WhirlpoolLog) {
+function SortWhirlpoolByUserUpdated(a: ClientWhirlpoolLog, b: ClientWhirlpoolLog) {
 	const aValue = a.userUpdatedOn ? DateTime.fromISO(a.userUpdatedOn).toMillis() : 1;
 	const bValue = b.userUpdatedOn ? DateTime.fromISO(b.userUpdatedOn).toMillis() : 1;
 	return aValue - bValue;

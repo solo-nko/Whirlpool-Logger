@@ -14,7 +14,7 @@ import { useTheme } from "vuetify";
 import { DateTime } from "luxon";
 import useCategoriesStore from "@/stores/categories.ts";
 import useWhirlpoolStore from "@/stores/whirlpools.ts";
-import { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 import ActionCell from "@/components/records/ActionCell.vue";
 import { FieldType } from "@/utils/types/IField.ts";
 import RatingCell from "@/components/records/RatingCell.vue";
@@ -72,7 +72,7 @@ function GetFilterType(fieldType: FieldType) {
 
 // Generate columns for custom fields
 const extraFieldColumns = computed(() => {
-	return tableCategory.value?.extraFields.map((extraField): ColDef<WhirlpoolLog> => {
+	return tableCategory.value?.extraFields.map((extraField): ColDef<ClientWhirlpoolLog> => {
 		return {
 			headerName: extraField.label,
 			valueGetter: (params) => {
@@ -102,7 +102,9 @@ function GetHeaderName(fieldName: WhirlpoolFields) {
 	return field.rename ?? defaultName;
 }
 
-function DoesTagsFilterPass(params: DoesFilterPassParams<WhirlpoolLog, unknown, TagFilterModel>) {
+function DoesTagsFilterPass(
+	params: DoesFilterPassParams<ClientWhirlpoolLog, unknown, TagFilterModel>
+) {
 	const { model, node } = params;
 	if (model === null) return false;
 	const rowTagLabels = node.data?.tags.map((tag) => tag.id);
@@ -122,7 +124,7 @@ function DoesTagsFilterPass(params: DoesFilterPassParams<WhirlpoolLog, unknown, 
 	return false;
 }
 
-const columnDefinitions = computed<ColDef<WhirlpoolLog>[]>(() => {
+const columnDefinitions = computed<ColDef<ClientWhirlpoolLog>[]>(() => {
 	return [
 		{
 			field: "title",
@@ -226,7 +228,7 @@ const gridTheme = themeQuartz.withParams({
 	iconButtonActiveIndicatorColor: appTheme.current.value.colors.success as string
 });
 
-const gridOptions: GridOptions<WhirlpoolLog> = {
+const gridOptions: GridOptions<ClientWhirlpoolLog> = {
 	defaultColDef: {
 		cellClass: "centered-cell"
 	},
@@ -246,11 +248,11 @@ const gridOptions: GridOptions<WhirlpoolLog> = {
 // dialog operations
 
 const isEntryModalOpen = ref(false);
-const modalEntry = ref<WhirlpoolLog>();
-const preparedToDelete = ref<WhirlpoolLog | undefined>();
+const modalEntry = ref<ClientWhirlpoolLog>();
+const preparedToDelete = ref<ClientWhirlpoolLog | undefined>();
 const isDeleteConfirmModalOpen = ref(false);
 
-function OpenModal(item: WhirlpoolLog) {
+function OpenModal(item: ClientWhirlpoolLog) {
 	modalEntry.value = item;
 	isEntryModalOpen.value = true;
 }
@@ -259,7 +261,7 @@ const closeModal = () => {
 	isEntryModalOpen.value = false;
 };
 
-function PrepareToDelete(item: WhirlpoolLog) {
+function PrepareToDelete(item: ClientWhirlpoolLog) {
 	preparedToDelete.value = item;
 	isDeleteConfirmModalOpen.value = true;
 }
