@@ -1,11 +1,11 @@
-import { Editor } from "@tiptap/vue-3";
-import { StarterKit } from "@tiptap/starter-kit";
+// import { Editor } from "@tiptap/vue-3";
+// import { StarterKit } from "@tiptap/starter-kit";
 // import type DatabaseNote from "@/utils/database/models/DatabaseNote.ts";
 // import { DatabaseWhirlpool } from "@/utils/database/models/DatabaseWhirlpool.ts";
 // import type { DatabaseCategory } from "@/utils/database/models/DatabaseCategory.ts";
 import type { IField } from "@/utils/types/IField.ts";
 import type { DefaultField, WhirlpoolFields } from "@/utils/DefaultFieldUtils.ts";
-import { editorExtensions } from "@/components/TipTapEditor/EditorUtils.ts";
+// import { editorExtensions } from "@/components/TipTapEditor/EditorUtils.ts";
 
 type V1Field = Omit<IField, "hideFromEntryForm"> & {
 	hidden: boolean;

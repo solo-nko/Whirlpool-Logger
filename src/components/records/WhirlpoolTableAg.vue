@@ -1,12 +1,11 @@
 <script setup lang="ts">
+import "@/components/records/ModuleSetup.ts";
 import { AgGridVue } from "ag-grid-vue3";
 import {
-	AllCommunityModule,
 	type ColDef,
 	type GridApi,
 	type GridOptions,
 	type GridReadyEvent,
-	ModuleRegistry,
 	themeQuartz,
 	type DoesFilterPassParams
 } from "ag-grid-community";
@@ -20,7 +19,6 @@ import { FieldType } from "@/utils/types/IField.ts";
 import RatingCell from "@/components/records/RatingCell.vue";
 import TagsCell from "@/components/records/TagsCell.vue";
 import TagsFilter from "@/components/records/TagsFilter.vue";
-import EntryForm from "@/components/EntryForm.vue";
 import ConfirmCard from "@/components/common/ConfirmCard.vue";
 import LoggerDatabase from "@/utils/database/LoggerDatabase.ts";
 import useSyncStore from "@/stores/sync.ts";
@@ -29,6 +27,7 @@ import { SortWhirlpoolByUserUpdated, TransformVariableName } from "@/utils/MiscU
 import type { WhirlpoolFields } from "@/utils/DefaultFieldUtils.ts";
 import { IsDefaultFieldHiddenInTable } from "@/utils/database/DatabaseUtils.ts";
 import type { TagFilterModel, WhirlPoolTableProps } from "@/components/records/GridUtils.ts";
+const AsyncEntryForm = defineAsyncComponent(() => import("@/components/EntryForm.vue"));
 
 const appTheme = useTheme();
 const categoryStore = useCategoriesStore();
@@ -37,8 +36,6 @@ const syncStore = useSyncStore();
 const settingsStore = useSettingsStore();
 
 const fontSize = computed(() => (settingsStore.display.mobile ? "1.5rem" : "1rem"));
-
-ModuleRegistry.registerModules([AllCommunityModule]);
 
 const { categoryId } = defineProps<WhirlPoolTableProps>();
 
@@ -322,7 +319,11 @@ const deleteEntry = async () => {
 			}
 		"
 	>
-		<EntryForm :existing-entry="modalEntry" :category-id="tableCategory.id" @close="closeModal" />
+		<AsyncEntryForm
+			:existing-entry="modalEntry"
+			:category-id="tableCategory.id"
+			@close="closeModal"
+		/>
 	</VDialog>
 	<VDialog v-model="isDeleteConfirmModalOpen">
 		<ConfirmCard

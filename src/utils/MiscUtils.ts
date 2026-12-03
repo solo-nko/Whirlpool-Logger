@@ -36,19 +36,21 @@ function TransformWhirlpoolFieldName(input: string) {
  */
 function DeepToRaw<T extends Record<string, any>>(sourceObj: T): T {
 	const objectIterator = (input: any): any => {
-		if (Array.isArray(input)) {
-			return input.map((item) => objectIterator(item));
+		const value = toRaw(unref(input));
+
+		if (Array.isArray(value)) {
+			return value.map((item) => objectIterator(item));
 		}
-		if (isRef(input) || isReactive(input) || isProxy(input)) {
-			return objectIterator(toRaw(input));
+		if (DateTime.isDateTime(value)) return value;
+
+		if (value && typeof value === "object") {
+			const copy = Object.create(Object.getPrototypeOf(value));
+			for (const key of Object.keys(value)) {
+				copy[key] = objectIterator(value[key]);
+			}
+			return copy;
 		}
-		if (input && typeof input === "object") {
-			return Object.keys(input).reduce((acc, key) => {
-				acc[key as keyof typeof acc] = objectIterator(input[key]);
-				return acc;
-			}, {} as T);
-		}
-		return input;
+		return value;
 	};
 
 	return objectIterator(sourceObj);

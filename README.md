@@ -80,7 +80,7 @@ These are ideas I had previously that are now implemented in the app.
   - [x] Status Settings
   - [x] Tag Settings
 - [x] Ratings field
-- [x] Additional table headers -
+- [x] Additional table headers
 - [x] Set up toast messages
 - [x] Test PWA functionality
 - [x] Records search

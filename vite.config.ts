@@ -19,7 +19,7 @@ const dirname =
 	typeof __dirname !== "undefined" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 
 // https://github.com/storybookjs/storybook/issues/32462
-// The gist is that storybook and vuedevtools conflict. Storybook won't start correctly if vuedevtools is enabled. I've decided to disable the vite plugin for now, because I don't prefer it over the browser version.
+// The gist is that storybook and vuedevtools conflict. Storybook won't start correctly if vuedevtools is enabled. I've decided to disable the vite plugin for now because I don't prefer it over the browser version.
 // const isStorybookProcess = process.env.npm_lifecycle_event === "storybook";
 
 export default defineConfig({
@@ -28,6 +28,16 @@ export default defineConfig({
 	},
 	preview: {
 		port: 4175
+	},
+	optimizeDeps: {
+		entries: ["./src/**/*.vue"],
+		include: [
+			"ag-grid-community",
+			"ag-grid-vue3",
+			"@tiptap/vue-3",
+			"@tiptap/starter-kit",
+			"fuse.js"
+		]
 	},
 	plugins: [
 		vueRouter(),
@@ -87,7 +97,8 @@ export default defineConfig({
 			},
 
 			devOptions: {
-				enabled: true,
+				// allows for PWA testing in dev mode
+				// enabled: true,
 				navigateFallback: "index.html",
 				suppressWarnings: true,
 				type: "module"
