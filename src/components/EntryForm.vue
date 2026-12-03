@@ -176,12 +176,22 @@ const availableTags = computed<ITag[]>(() => {
 	return entryCategory.value.tags;
 });
 
+/**
+ * Fetches or generates the entry data for the whirlpool input form. If existing data is available, that will be used; otherwise, a new entry will be generated.
+ */
+function GetEntryModel(): ClientWhirlpoolLog {
+	if (props.existingEntry) {
+		const copyEntry = DeepToRaw(props.existingEntry);
+		return {
+			...copyEntry,
+			notes: copyEntry.notes.length > 0 ? copyEntry.notes : [new Note()]
+		};
+	}
+	return GenerateNewWhirlpool(props.categoryId);
+}
+
 // somewhat annoying thing with Vue refs is that in the case of objects, if you pass props to them directly, they will take the reference value, which leads to them mutating the props.
-const entryModel = ref<ClientWhirlpoolLog>(
-	props.existingEntry
-		? { ...DeepToRaw(props.existingEntry) }
-		: GenerateNewWhirlpool(props.categoryId)
-);
+const entryModel = ref<ClientWhirlpoolLog>(GetEntryModel());
 
 const extraFields = computed(() => {
 	if (!entryCategory.value || entryCategory.value.extraFields.length === 0) return null;
