@@ -7,7 +7,6 @@ import vue from "@vitejs/plugin-vue";
 import vuetify from "vite-plugin-vuetify";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-import vueRouter from "vue-router/vite";
 import autoimport from "unplugin-auto-import/vite";
 import { VueRouterAutoImports } from "vue-router/unplugin";
 import viteFonts from "unplugin-fonts/vite";
@@ -40,7 +39,6 @@ export default defineConfig({
 		]
 	},
 	plugins: [
-		vueRouter(),
 		vue(),
 		autoimport({ dts: true, imports: ["vue", "@vueuse/core", VueRouterAutoImports, "pinia"] }),
 		// !isStorybookProcess && vueDevTools({ launchEditor: "webstorm" }),
