@@ -92,7 +92,9 @@ function DetermineIfDefaultHidden(fieldName: WhirlpoolFields) {
 }
 
 function GetHeaderName(fieldName: WhirlpoolFields) {
-	const defaultName = TransformVariableName(fieldName as string);
+	// userUpdatedOn is kind of awkward, so I'm adding a special override for that field name.
+	const defaultName =
+		fieldName === "userUpdatedOn" ? "Last Updated" : TransformVariableName(fieldName as string);
 	if (tableCategory.value === undefined) return defaultName;
 	const field = tableCategory.value.modifiedFields.find((item) => item.field === fieldName);
 	if (field === undefined) return defaultName;
