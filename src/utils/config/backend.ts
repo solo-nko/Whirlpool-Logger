@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import PocketBase, { type RecordService } from "pocketbase";
 import type { DatabaseCategory } from "@/utils/types/Category.ts";
 import type { DatabaseWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
@@ -48,6 +49,17 @@ class WhirlpoolAPI {
 	}
 
 	async Authenticate(syncCode: string) {
+		try {
+			if (this.instance.authStore.isValid) {
+				await this.instance.collection("users").authRefresh();
+			} else {
+				console.warn("AuthRefresh error: Invalid authStore)");
+				await this.Logout();
+			}
+		} catch (error) {
+			console.warn("AuthRefresh error: ", error);
+			await this.Logout();
+		}
 		return await this.instance
 			.collection("users")
 			.authWithPassword(syncCode, import.meta.env.VITE_API_PASSWORD);

@@ -65,4 +65,7 @@ docs/.vitepress/cache
 # affinity stuff
 *.afdesign~lock~
 
+# backend api stuff
+.pockethost
+
 /src/server-hooks/types.d.ts

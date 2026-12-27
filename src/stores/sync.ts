@@ -488,6 +488,7 @@ const useSyncStore = defineStore("sync-store", () => {
 		} catch (error) {
 			console.error("Authentication Error: ", error);
 			localStorage.removeItem(LocalStorageKeys.SyncCode);
+			await api.value.Logout();
 			return {
 				result: "error",
 				message: "Failed to authenticate. Your Sync Code may be incorrect or expired."
