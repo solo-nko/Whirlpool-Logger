@@ -17,7 +17,7 @@ function ClearOrphanedCategories() {
 					recordsDeleted += 1;
 				}
 			}
-		} else continue;
+		}
 	}
 	console.log(`Deleted ${recordsDeleted} orphaned category records.`);
 }

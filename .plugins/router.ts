@@ -22,6 +22,11 @@ const router = createRouter({
 		{
 			path: "/settings",
 			component: () => import("@/pages/Settings.vue")
+		},
+		{
+			// everything after the colon triggers vue router's dynamic matching. 'catchAll' can be anything. the parenthesis supports regex. this basically should translate to "every path that doesn't match one of the above should go to /home"
+			path: "/:catchAll(.*)",
+			redirect: "/home"
 		}
 	]
 });
@@ -32,9 +37,9 @@ router.onError((error: Error, to) => {
 		error.message.includes("Importing a module script failed")
 	) {
 		if (to.fullPath) {
-			window.location.reload();
-		} else {
 			window.location.href = to.fullPath;
+		} else {
+			window.location.reload();
 		}
 	}
 });

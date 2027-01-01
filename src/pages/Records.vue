@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import useCategoriesStore from "@/stores/categories.ts";
 import useSettingsStore from "@/stores/settings.ts";
-import type { Category } from "@/utils/types/Category.ts";
 
 const AsyncWhirlpoolTableAg = defineAsyncComponent(
 	() => import("@/components/records/WhirlpoolTableAg.vue")
@@ -9,29 +8,17 @@ const AsyncWhirlpoolTableAg = defineAsyncComponent(
 
 const categoriesStore = useCategoriesStore();
 const settingsStore = useSettingsStore();
-const currentTab = ref<Category>();
-
-watch(
-	() => settingsStore.defaultTableCategory,
-	(loadedDefault) => {
-		if (loadedDefault && categoriesStore.clientCategories.length > 0 && !currentTab.value) {
-			currentTab.value =
-				categoriesStore.clientCategories.find((category) => category.id === loadedDefault) ??
-				categoriesStore.clientCategories[0];
-		}
-	},
-	{ immediate: true }
-);
-
-// // if a tab is unselected, and defaultCategory isn't set, set the tab to the first category
-// watch(
-// 	() => categoriesStore.clientCategories,
-// 	(loadedCategories) => {
-// 		if (!currentTab.value && !settingsStore.defaultTableCategory && loadedCategories.length > 0) {
-// 			currentTab.value = loadedCategories[0];
-// 		}
-// 	}
-// );
+const getInitialCategory = () => {
+	let initialCategory = categoriesStore.clientCategories[0]?.id ?? "";
+	if (settingsStore.defaultTableCategory) {
+		const findDefault = categoriesStore.clientCategories.find(
+			(category) => category.id === settingsStore.defaultTableCategory
+		);
+		if (findDefault) initialCategory = findDefault.id;
+	}
+	return initialCategory;
+};
+const currentTab = ref<string>(getInitialCategory());
 </script>
 
 <template>
@@ -41,7 +28,7 @@ watch(
 				<VTab
 					v-for="category in categoriesStore.clientCategories"
 					:key="category.id"
-					:value="category"
+					:value="category.id"
 				>
 					{{ category.name }}
 				</VTab>
@@ -54,7 +41,7 @@ watch(
 						<VTabsWindowItem
 							v-for="category in categoriesStore.clientCategories"
 							:key="category.id"
-							:value="category"
+							:value="category.id"
 						>
 							<AsyncWhirlpoolTableAg :category-id="category.id" />
 						</VTabsWindowItem>

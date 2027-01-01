@@ -5,10 +5,11 @@ export default class Note {
 	/** ID generated as a UNIX timestamp. */
 	id: number;
 	title?: string;
-	updatedOn: DateTime;
-	createdOn: DateTime;
+	updatedOn: string;
+	createdOn: string;
 	/** Actual notes content. Should be formatted in HTML. */
 	content: HTMLContent;
+	/** Notes content, with all formatting stripped */
 	plainContent: string;
 	sortOrder?: number;
 
@@ -17,8 +18,8 @@ export default class Note {
 		this.plainContent = "";
 		const now = DateTime.now();
 		this.id = Math.floor(now.toSeconds());
-		this.createdOn = now;
-		this.updatedOn = now;
+		this.createdOn = now.toISO();
+		this.updatedOn = now.toISO();
 		this.title = inputTitle;
 	}
 }

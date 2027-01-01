@@ -6,14 +6,12 @@ import TipTapEditor from "@/components/TipTapEditor/TipTapEditor.vue";
 import LoggerDatabase from "@/utils/database/LoggerDatabase.ts";
 import { FieldType } from "@/utils/types/IField.ts";
 import type { ITag } from "@/utils/types/ITag.ts";
-import type { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import type { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 import type { WhirlpoolFields } from "@/utils/DefaultFieldUtils.ts";
-import { DatabaseStatus } from "@/utils/database/models/DatabaseStatus.ts";
 import { CheckMaxLength, DeepToRaw, HasValue } from "@/utils/MiscUtils.ts";
 import useSettingsStore from "@/stores/settings";
 import useCategoriesStore from "@/stores/categories.ts";
 import useSyncStore from "@/stores/sync.ts";
-import DatabaseNote from "@/utils/database/models/DatabaseNote.ts";
 import Note from "@/utils/types/Note.ts";
 import useWhirlpoolStore from "@/stores/whirlpools.ts";
 import AccordionContainer from "@/components/common/accordion/AccordionContainer.vue";
@@ -23,7 +21,7 @@ type EntryFormProps = {
 	/** Id of the category this whirlpool belongs to. */
 	categoryId: string;
 	/** If this component is being used to edit an existing entry, pass that entry information to this prop. The entry's category ID must match the value given to the categoryId prop, or there will be problems. */
-	existingEntry?: WhirlpoolLog;
+	existingEntry?: ClientWhirlpoolLog;
 	demoOnly?: boolean;
 };
 
@@ -35,7 +33,7 @@ const syncStore = useSyncStore();
 const props = defineProps<EntryFormProps>();
 const emits = defineEmits(["close", "save"]);
 
-function GenerateNewWhirlpool(categoryId: string): WhirlpoolLog {
+function GenerateNewWhirlpool(categoryId: string): ClientWhirlpoolLog {
 	const now = DateTime.now();
 	return {
 		id: ulid(),
@@ -178,10 +176,22 @@ const availableTags = computed<ITag[]>(() => {
 	return entryCategory.value.tags;
 });
 
+/**
+ * Fetches or generates the entry data for the whirlpool input form. If existing data is available, that will be used; otherwise, a new entry will be generated.
+ */
+function GetEntryModel(): ClientWhirlpoolLog {
+	if (props.existingEntry) {
+		const copyEntry = DeepToRaw(props.existingEntry);
+		return {
+			...copyEntry,
+			notes: copyEntry.notes.length > 0 ? copyEntry.notes : [new Note()]
+		};
+	}
+	return GenerateNewWhirlpool(props.categoryId);
+}
+
 // somewhat annoying thing with Vue refs is that in the case of objects, if you pass props to them directly, they will take the reference value, which leads to them mutating the props.
-const entryModel = ref<WhirlpoolLog>(
-	props.existingEntry ? { ...props.existingEntry } : GenerateNewWhirlpool(props.categoryId)
-);
+const entryModel = ref<ClientWhirlpoolLog>(GetEntryModel());
 
 const extraFields = computed(() => {
 	if (!entryCategory.value || entryCategory.value.extraFields.length === 0) return null;
@@ -221,18 +231,10 @@ async function OnSaveEntry(whichType: "add" | "update") {
 
 async function AddEntry() {
 	const now = DateTime.now();
+	const rawModel = DeepToRaw(entryModel.value);
 	await LoggerDatabase.whirlpools
 		.add({
-			...entryModel.value,
-			categoryId: entryModel.value.categoryId,
-			status: entryModel.value.status
-				? DatabaseStatus.ConvertStatusForDatabase(entryModel.value.status)
-				: undefined,
-			notes: entryModel.value.notes
-				? entryModel.value.notes.map((entryNote) => DatabaseNote.ConvertNoteToDatabase(entryNote))
-				: [],
-			extraFieldValues: DeepToRaw(entryModel.value.extraFieldValues),
-			tags: DeepToRaw(entryModel.value.tags),
+			...rawModel,
 			deletedOn: entryModel.value.deletedOn === null ? null : entryModel.value.deletedOn.toISO(),
 			updatedOn: now.toISO(),
 			createdOn: now.toISO(),
@@ -241,8 +243,11 @@ async function AddEntry() {
 		.catch((error) => {
 			settingsStore.OutputToConsole(error);
 			settingsStore.DisplayToast("An error occurred while saving the entry.");
+			return false;
 		})
-		.then(() => {
+		.then((result) => {
+			// the .then block executes after .catch if .catch doesn't throw its own error, using whatever value is returned by the .catch block. So, in the event that an error was caught, we intercept execution of the .then block.
+			if (!result) return;
 			ResetFields();
 			settingsStore.DisplayToast("Entry added!");
 		});
@@ -251,18 +256,11 @@ async function AddEntry() {
 
 async function UpdateEntry() {
 	const now = DateTime.now();
+	const rawModel = DeepToRaw(entryModel.value);
 	await LoggerDatabase.whirlpools
-		.update(entryModel.value.id, {
-			...entryModel.value,
+		.update(rawModel.id, {
+			...rawModel,
 			categoryId: entryCategory.value?.id || props.categoryId,
-			status: entryModel.value.status
-				? DatabaseStatus.ConvertStatusForDatabase(entryModel.value.status)
-				: undefined,
-			notes: entryModel.value.notes
-				? entryModel.value.notes.map((entryNote) => DatabaseNote.ConvertNoteToDatabase(entryNote))
-				: [],
-			extraFieldValues: DeepToRaw(entryModel.value.extraFieldValues),
-			tags: DeepToRaw(entryModel.value.tags),
 			deletedOn: entryModel.value.deletedOn === null ? null : entryModel.value.deletedOn.toISO(),
 			updatedOn: now.toISO(),
 			createdOn: entryModel.value.createdOn.toISO() ?? "unknown",
@@ -271,8 +269,10 @@ async function UpdateEntry() {
 		.catch((error) => {
 			settingsStore.OutputToConsole(error);
 			settingsStore.DisplayToast("An error occurred while saving the entry.");
+			return false;
 		})
-		.then(() => {
+		.then((result) => {
+			if (!result) return;
 			ResetFields();
 			settingsStore.DisplayToast("Entry updated!");
 		});
@@ -318,7 +318,7 @@ const onDeleteSelectedNote = (noteIndex: number) => {
 };
 
 const onUpdateNoteContent = (note: Note) => {
-	note.updatedOn = DateTime.now();
+	note.updatedOn = DateTime.now().toISO();
 };
 
 // when manually deleting the value from this input box, the NumberInput component sets it to null. We intercept that and change it to undefined instead, to prevent any unexpected behavior later (rating is only supposed to be a number or undefined)
@@ -441,7 +441,7 @@ onMounted(() => {
 							<AccordionPanel
 								v-for="(note, index) in entryModel.notes"
 								:key="note.id"
-								:title="note.title ?? note.updatedOn.toLocaleString()"
+								:title="note.title ?? DateTime.fromISO(note.updatedOn).toLocaleString()"
 								:value="note.id"
 								:actions="[
 									{

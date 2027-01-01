@@ -1,13 +1,11 @@
 import { DateTime } from "luxon";
-import { type ULID, ulid } from "ulid";
-import type { ITag } from "@/utils/types/ITag.ts";
+import { ulid, type ULID } from "ulid";
 import type { IStatus } from "@/utils/types/IStatus.ts";
-import type { IFieldValue } from "@/utils/types/IFieldValue.ts";
 import type Note from "@/utils/types/Note.ts";
+import type { IFieldValue } from "@/utils/types/IFieldValue.ts";
+import type { ITag } from "@/utils/types/ITag.ts";
 
-// Important: This class needs to line up with the DatabaseWhirlpool class. It should have all the same fields as the DatabaseWhirlpool, as well as the same types, except the DateTime properties, which are set to Dates instead.
-
-export class WhirlpoolLog {
+abstract class WhirlpoolBase<TDate> {
 	id: ULID;
 	/** Category this log belongs to. */
 	categoryId: string;
@@ -29,22 +27,22 @@ export class WhirlpoolLog {
 	notes: Note[];
 	/** Sync Code, used for cloud sync. */
 	syncCode?: string;
-	/** Whether this log has changes that have not been sent to server yet. */
+	/** Whether this log has changes that have not been sent to the server yet. */
 	unsyncedChanges: boolean;
 	/** Values for custom fields. */
 	extraFieldValues: IFieldValue[];
 	/** IDs of applied tags. */
 	tags: ITag[];
 	/** When this log was deleted. If null, it should be assumed that it has not been deleted. */
-	deletedOn: DateTime | null;
+	deletedOn: TDate | null;
 	/** Last time this log was updated, as inputted by the user. This is different because the user may not want to update this field. */
 	userUpdatedOn?: string;
 	/** Last time this log was updated, as observed internally. */
-	updatedOn: DateTime;
+	updatedOn: TDate;
 	/** When this log was created. */
-	createdOn: DateTime;
+	createdOn: TDate;
 
-	constructor(inputTitle: string, inputCategoryId: string) {
+	protected constructor(inputTitle: string, inputCategoryId: string, inputCreatedOn: TDate) {
 		this.id = ulid();
 		this.title = inputTitle;
 		this.categoryId = inputCategoryId;
@@ -52,9 +50,24 @@ export class WhirlpoolLog {
 		this.unsyncedChanges = true;
 		this.extraFieldValues = [];
 		this.tags = [];
-		this.createdOn = DateTime.now();
-		this.updatedOn = DateTime.now();
+		this.createdOn = inputCreatedOn;
+		this.updatedOn = inputCreatedOn;
 		this.deletedOn = null;
+	}
+}
+
+// Important: This class needs to line up with the DatabaseWhirlpool class. It should have all the same fields as the DatabaseWhirlpool, as well as the same types, except the DateTime properties, which are set to Dates instead.
+// see https://dexie.org/docs/Typescript#friend-ts for some potentially interesting ways to employ the Entity class
+class DatabaseWhirlpoolLog extends WhirlpoolBase<string> {
+	constructor(inputTitle: string, inputCategoryId: string) {
+		super(inputTitle, inputCategoryId, DateTime.now().toISO());
+	}
+}
+
+/** Class for usage around the app */
+class ClientWhirlpoolLog extends WhirlpoolBase<DateTime> {
+	constructor(inputTitle: string, inputCategoryId: string) {
+		super(inputTitle, inputCategoryId, DateTime.now());
 	}
 
 	static DateTimeToString(input: DateTime, simple: boolean = false) {
@@ -66,3 +79,5 @@ export class WhirlpoolLog {
 		return DateTime.fromISO(input);
 	}
 }
+
+export { DatabaseWhirlpoolLog, ClientWhirlpoolLog };

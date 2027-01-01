@@ -1,12 +1,11 @@
 <script setup lang="ts">
+import "@/components/records/ModuleSetup.ts";
 import { AgGridVue } from "ag-grid-vue3";
 import {
-	AllCommunityModule,
 	type ColDef,
 	type GridApi,
 	type GridOptions,
 	type GridReadyEvent,
-	ModuleRegistry,
 	themeQuartz,
 	type DoesFilterPassParams
 } from "ag-grid-community";
@@ -14,13 +13,12 @@ import { useTheme } from "vuetify";
 import { DateTime } from "luxon";
 import useCategoriesStore from "@/stores/categories.ts";
 import useWhirlpoolStore from "@/stores/whirlpools.ts";
-import { WhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
+import { ClientWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 import ActionCell from "@/components/records/ActionCell.vue";
 import { FieldType } from "@/utils/types/IField.ts";
 import RatingCell from "@/components/records/RatingCell.vue";
 import TagsCell from "@/components/records/TagsCell.vue";
 import TagsFilter from "@/components/records/TagsFilter.vue";
-import EntryForm from "@/components/EntryForm.vue";
 import ConfirmCard from "@/components/common/ConfirmCard.vue";
 import LoggerDatabase from "@/utils/database/LoggerDatabase.ts";
 import useSyncStore from "@/stores/sync.ts";
@@ -29,6 +27,7 @@ import { SortWhirlpoolByUserUpdated, TransformVariableName } from "@/utils/MiscU
 import type { WhirlpoolFields } from "@/utils/DefaultFieldUtils.ts";
 import { IsDefaultFieldHiddenInTable } from "@/utils/database/DatabaseUtils.ts";
 import type { TagFilterModel, WhirlPoolTableProps } from "@/components/records/GridUtils.ts";
+const AsyncEntryForm = defineAsyncComponent(() => import("@/components/EntryForm.vue"));
 
 const appTheme = useTheme();
 const categoryStore = useCategoriesStore();
@@ -37,8 +36,6 @@ const syncStore = useSyncStore();
 const settingsStore = useSettingsStore();
 
 const fontSize = computed(() => (settingsStore.display.mobile ? "1.5rem" : "1rem"));
-
-ModuleRegistry.registerModules([AllCommunityModule]);
 
 const { categoryId } = defineProps<WhirlPoolTableProps>();
 
@@ -72,7 +69,7 @@ function GetFilterType(fieldType: FieldType) {
 
 // Generate columns for custom fields
 const extraFieldColumns = computed(() => {
-	return tableCategory.value?.extraFields.map((extraField): ColDef<WhirlpoolLog> => {
+	return tableCategory.value?.extraFields.map((extraField): ColDef<ClientWhirlpoolLog> => {
 		return {
 			headerName: extraField.label,
 			valueGetter: (params) => {
@@ -95,14 +92,18 @@ function DetermineIfDefaultHidden(fieldName: WhirlpoolFields) {
 }
 
 function GetHeaderName(fieldName: WhirlpoolFields) {
-	const defaultName = TransformVariableName(fieldName as string);
+	// userUpdatedOn is kind of awkward, so I'm adding a special override for that field name.
+	const defaultName =
+		fieldName === "userUpdatedOn" ? "Last Updated" : TransformVariableName(fieldName as string);
 	if (tableCategory.value === undefined) return defaultName;
 	const field = tableCategory.value.modifiedFields.find((item) => item.field === fieldName);
 	if (field === undefined) return defaultName;
 	return field.rename ?? defaultName;
 }
 
-function DoesTagsFilterPass(params: DoesFilterPassParams<WhirlpoolLog, unknown, TagFilterModel>) {
+function DoesTagsFilterPass(
+	params: DoesFilterPassParams<ClientWhirlpoolLog, unknown, TagFilterModel>
+) {
 	const { model, node } = params;
 	if (model === null) return false;
 	const rowTagLabels = node.data?.tags.map((tag) => tag.id);
@@ -122,7 +123,7 @@ function DoesTagsFilterPass(params: DoesFilterPassParams<WhirlpoolLog, unknown, 
 	return false;
 }
 
-const columnDefinitions = computed<ColDef<WhirlpoolLog>[]>(() => {
+const columnDefinitions = computed<ColDef<ClientWhirlpoolLog>[]>(() => {
 	return [
 		{
 			field: "title",
@@ -226,7 +227,7 @@ const gridTheme = themeQuartz.withParams({
 	iconButtonActiveIndicatorColor: appTheme.current.value.colors.success as string
 });
 
-const gridOptions: GridOptions<WhirlpoolLog> = {
+const gridOptions: GridOptions<ClientWhirlpoolLog> = {
 	defaultColDef: {
 		cellClass: "centered-cell"
 	},
@@ -246,11 +247,11 @@ const gridOptions: GridOptions<WhirlpoolLog> = {
 // dialog operations
 
 const isEntryModalOpen = ref(false);
-const modalEntry = ref<WhirlpoolLog>();
-const preparedToDelete = ref<WhirlpoolLog | undefined>();
+const modalEntry = ref<ClientWhirlpoolLog>();
+const preparedToDelete = ref<ClientWhirlpoolLog | undefined>();
 const isDeleteConfirmModalOpen = ref(false);
 
-function OpenModal(item: WhirlpoolLog) {
+function OpenModal(item: ClientWhirlpoolLog) {
 	modalEntry.value = item;
 	isEntryModalOpen.value = true;
 }
@@ -259,7 +260,7 @@ const closeModal = () => {
 	isEntryModalOpen.value = false;
 };
 
-function PrepareToDelete(item: WhirlpoolLog) {
+function PrepareToDelete(item: ClientWhirlpoolLog) {
 	preparedToDelete.value = item;
 	isDeleteConfirmModalOpen.value = true;
 }
@@ -320,7 +321,11 @@ const deleteEntry = async () => {
 			}
 		"
 	>
-		<EntryForm :existing-entry="modalEntry" :category-id="tableCategory.id" @close="closeModal" />
+		<AsyncEntryForm
+			:existing-entry="modalEntry"
+			:category-id="tableCategory.id"
+			@close="closeModal"
+		/>
 	</VDialog>
 	<VDialog v-model="isDeleteConfirmModalOpen">
 		<ConfirmCard

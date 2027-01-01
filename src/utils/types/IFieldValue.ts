@@ -6,4 +6,6 @@ export type IFieldValue = {
 	fieldId: ULID;
 	fieldType: FieldType;
 	value: unknown;
+	/** When this field was last edited, stored as an ISO08601 date string. */
+	lastUpdated?: string;
 };

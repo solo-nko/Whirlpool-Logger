@@ -1,12 +1,10 @@
+/* eslint-disable no-console */
 import PocketBase, { type RecordService } from "pocketbase";
-import type { DatabaseWhirlpool } from "@/utils/database/models/DatabaseWhirlpool.ts";
-import type { DatabaseCategory } from "@/utils/database/models/DatabaseCategory.ts";
+import type { DatabaseCategory } from "@/utils/types/Category.ts";
+import type { DatabaseWhirlpoolLog } from "@/utils/types/WhirlpoolLog.ts";
 
-/** Tweaked version of the DatabaseWhirlpool type which requires syncCode and omits unsyncedChanges. */
-export type ServerWhirlpool = Omit<
-	InstanceType<typeof DatabaseWhirlpool>,
-	"unsyncedChanges" | "syncCode" | "id"
-> & {
+/** Tweaked version of the database whirlpool type that requires syncCode and omits unsyncedChanges. */
+export type ServerWhirlpool = Omit<DatabaseWhirlpoolLog, "unsyncedChanges" | "syncCode" | "id"> & {
 	id?: string;
 	clientId: string;
 	syncCode: string;
@@ -51,6 +49,17 @@ class WhirlpoolAPI {
 	}
 
 	async Authenticate(syncCode: string) {
+		try {
+			if (this.instance.authStore.isValid) {
+				await this.instance.collection("users").authRefresh();
+			} else {
+				console.warn("AuthRefresh error: Invalid authStore)");
+				await this.Logout();
+			}
+		} catch (error) {
+			console.warn("AuthRefresh error: ", error);
+			await this.Logout();
+		}
 		return await this.instance
 			.collection("users")
 			.authWithPassword(syncCode, import.meta.env.VITE_API_PASSWORD);

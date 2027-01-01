@@ -6,7 +6,7 @@ If you're like me, you like writing down your thoughts on the various media you 
 
 I tried various other approaches, like keeping an Excel sheet or a cloud notebook. But each approach had one shortcoming or another; Excel is excellent at data filtering and aggregation, for example, but awkward when it comes to rich text input.
 
-The Whirlpool Logger is my attempt to combine all of the core features I wanted for this usecase into a straightforward web app. It's easy to use, supports cloud-syncing, searching, tags and filtering, and rich text input.
+The Whirlpool Logger is my attempt to combine all of the core features I wanted for this use case into a straightforward web app. It's easy to use, supports cloud-syncing, searching, tags and filtering, and rich text input.
 
 ## Overview
 
@@ -43,20 +43,21 @@ These are items I'm actively working on.
 
 #### Planned
 
-These are items I plan to include, but are not currently in development.
+These are items I plan to include but are not currently in development.
 
 #### Ideas
 
-These are items I'm considering/investigating including in the future.
+These are items I'm considering or investigating including in the future.
 
 - Recently Finished screen
 - Charts and/or statistics
-- Max chapter/volume setting, for tracking progress visually
+- Max chapter/volume setting for tracking progress visually
   - Alternatively, an ambient parser that adds a visual note when it picks up phrases like "30%"
 - End-to-end encryption
 - Ability to share lists
 - Add and delete categories
 - Modify date created
+- View entry (without editing)
 - Rich Editor Features
   - Font Family
   - Font Size/Headers
@@ -80,7 +81,7 @@ These are ideas I had previously that are now implemented in the app.
   - [x] Status Settings
   - [x] Tag Settings
 - [x] Ratings field
-- [x] Additional table headers -
+- [x] Additional table headers
 - [x] Set up toast messages
 - [x] Test PWA functionality
 - [x] Records search
@@ -94,6 +95,17 @@ These are ideas I had previously that are now implemented in the app.
 
 - I use Webstorm, but VS Code with the Vue Extension should work perfectly fine.
 - It doesn't hurt to have Vue Devtools installed in your browser.
+
+### Style Guide
+
+#### Functions vs Arrow Functions
+
+- Use arrow functions (`const templateFunc = () => {}`) for any functions that will be referenced directly in the template. Arrow functions should use camelCase naming.
+- Use functions (`function UtilFunc() {}`) for any functions that are only used in the script (i.e. utility and helper functions). Functions should use PascalCase naming.
+
+#### Interfaces vs Types
+
+- In general, prefer types where possible.
 
 ### Major Tech Stack
 
@@ -124,7 +136,7 @@ This project uses PNPM for package management. It is also developed on Node.js 2
 
 `pnpm run dev-host` - Start app in development mode, exposed on local network (useful for testing on mobile)
 
-`pnpm run build` - Type check, compile and build for production
+`pnpm run build` - Type check, compile, and build for production
 
 `pnpm run preview` - Start app in production mode
 

@@ -4,19 +4,17 @@ import useCategoriesStore from "@/stores/categories.ts";
 import useSettingsStore from "@/stores/settings.ts";
 const categoriesStore = useCategoriesStore();
 const settingsStore = useSettingsStore();
-const currentTab = ref();
-
-watch(
-	() => settingsStore.defaultEntryCategory,
-	(loadedDefault) => {
-		if (loadedDefault && categoriesStore.clientCategories.length > 0 && !currentTab.value) {
-			currentTab.value =
-				categoriesStore.clientCategories.find((category) => category.id === loadedDefault) ??
-				categoriesStore.clientCategories[0];
-		}
-	},
-	{ immediate: true }
-);
+const getInitialCategory = () => {
+	let initialCategory = categoriesStore.clientCategories[0]?.id ?? "";
+	if (settingsStore.defaultEntryCategory) {
+		const findDefault = categoriesStore.clientCategories.find(
+			(category) => category.id === settingsStore.defaultEntryCategory
+		);
+		if (findDefault) initialCategory = findDefault.id;
+	}
+	return initialCategory;
+};
+const currentTab = ref<string>(getInitialCategory());
 </script>
 
 <template>
@@ -26,7 +24,7 @@ watch(
 				<VTab
 					v-for="category in categoriesStore.clientCategories"
 					:key="category.id"
-					:value="category"
+					:value="category.id"
 				>
 					{{ category.name }}
 				</VTab>
@@ -38,7 +36,7 @@ watch(
 					<VTabsWindowItem
 						v-for="category in categoriesStore.clientCategories"
 						:key="category.id"
-						:value="category"
+						:value="category.id"
 					>
 						<EntryForm :category-id="category.id" />
 					</VTabsWindowItem>
